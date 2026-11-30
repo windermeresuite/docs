@@ -1,0 +1,97 @@
+---
+title: "RESO Web API"
+description: "Query and replicate Windermere listings with the RESO Web API (OData 4.0)."
+---
+
+The RESO Web API is an OData 4.0 interface for MLS and portal integrations. It serves the same listing data as the [Listings](/api-reference/v2/guides/listings) endpoints, in the format RESO-certified tools expect.
+
+It provides:
+
+- An XML `$metadata` document that lists every field and its type
+- The `Property`, `Media`, `OpenHouse`, and `Lookup` entity sets. `Lookup` is the catalog of allowed enumeration values.
+- OData key addressing
+- The `$filter`, `$select`, `$orderby`, `$top`, `$skip`, `$count`, and `$expand` query options
+
+Use the same bearer token and `listings.read` scope as the rest of the API.
+
+## Example requests
+
+```http
+GET https://api.windermere.com/v2/api/reso/odata/$metadata
+GET https://api.windermere.com/v2/api/reso/odata/Property?$filter=StandardStatus eq 'Active' and ListPrice gt 500000&$orderby=ModificationTimestamp desc&$select=ListingKey,ListPrice,City&$count=true
+GET https://api.windermere.com/v2/api/reso/odata/Property('{listingKey}')?$expand=Media
+```
+
+Start with `$metadata`. It lists every field and its type.
+
+## Replicate listings
+
+Most RESO consumers replicate by `ModificationTimestamp`:
+
+1. Request `Property` records changed after your last stored timestamp, oldest first.
+2. Follow `@odata.nextLink` until it no longer appears in the response.
+3. Store the newest `ModificationTimestamp` you received for the next run.
+
+```http
+GET https://api.windermere.com/v2/api/reso/odata/Property?$filter=ModificationTimestamp gt 2026-09-04T15:00:00Z&$orderby=ModificationTimestamp asc&$expand=Media
+Authorization: Bearer {access_token}
+```
+
+```json
+{
+  "@odata.context": "https://api.windermere.com/v2/api/reso/odata/$metadata#Property",
+  "value": [
+    {
+      "ListingKey": "5ce0e9a5-…",
+      "StandardStatus": "Active",
+      "ListPrice": 460000,
+      "ModificationTimestamp": "2026-09-04T16:02:11.000Z",
+      "Media": [ { "MediaKey": "5ce0e9a5-…:0", "MediaURL": "https://…", "Order": 0 } ]
+    }
+  ],
+  "@odata.nextLink": "https://api.windermere.com/v2/api/reso/odata/Property?…&%24skip=100"
+}
+```
+
+If you don't pass `$top`, the server returns 100 records per page.
+
+## OData rules
+
+| Rule | Detail |
+| --- | --- |
+| Keys are quoted | Request one entity with `/Property('5ce0e9a5-…')`, and its photos with `/Property('…')/Media`. |
+| Dates and times aren't quoted | For example, `CloseDate ge 2026-01-01` and `ModificationTimestamp gt 2026-09-01T00:00:00Z`. Strings use single quotes: `City eq 'Seattle'`. |
+| Enumerations are plain strings | For example, `StandardStatus eq 'Closed'` and `PropertyType in ('Residential','Land')`. For the full list of values, query the `Lookup` entity set with `$filter=LookupName eq 'StandardStatus'`. |
+| Encode the query | Spaces and quotes in `$filter` must be percent-encoded. Most HTTP clients do this for you. The `$` character doesn't need encoding. |
+
+## Errors
+
+Errors use the OData format, not the format used by the rest of the API:
+
+```json
+{ "error": { "code": "BadRequest", "message": "..." } }
+```
+
+A `400` means the request used an unknown field or an unsupported option, or the filter didn't parse. The message names the part of the request that caused the error.
+
+## RESO reference material
+
+The field names, enumerations, and query behavior on this page follow these published standards. Use them to look up any field or operator not covered here.
+
+| Reference | What it covers |
+| --- | --- |
+| [RESO specifications](https://www.reso.org/specs/) | Index of every RESO standard: Data Dictionary, Web API, and Common Format |
+| [Data Dictionary 2.0 specification](https://github.com/RESOStandards/transport/blob/main/proposals/data-dictionary.md) | Field naming, types, lookups (enumerations), and rules for local fields |
+| [Property resource (DD 2.0)](https://dd.reso.org/DD2.0/Property/) | Every standard Property field with its type and definition |
+| [Media](https://dd.reso.org/DD2.0/Media/), [OpenHouse](https://dd.reso.org/DD2.0/OpenHouse/), and [Lookup](https://dd.reso.org/DD2.0/Lookup/) resources | The related resources served at `/reso/odata/Media`, `/OpenHouse`, and `/Lookup` |
+| [Data Dictionary wiki: Property](https://ddwiki.reso.org/display/DDW20/Property+Resource) | Field-by-field pages with examples and lookup values |
+| [Web API Core specification](https://github.com/RESOStandards/transport/blob/main/proposals/web-api-core.md) | The OData profile this API implements: `$metadata`, key addressing, `$filter` operators, paging with `@odata.nextLink`, and the error format |
+| [OData 4.01 URL conventions](https://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part2-url-conventions.html) | Full grammar for `$filter`, `$select`, `$orderby`, `$expand`, literals, and functions |
+| [RESO Commander](https://github.com/RESOStandards/web-api-commander) | The conformance test tool used for RESO certification |
+| [RESO certification](https://www.reso.org/certification/) | How certification works, what's certified, and fees |
+
+## Related endpoints
+
+- [Service document](/api-reference/v2/reso/reso-odata-service-document)
+- [Entity set or single entity](/api-reference/v2/reso/reso-odata-entity-set-collection-or-single-entity-by-key)
+- [Navigation collection](/api-reference/v2/reso/reso-odata-navigation-collection-eg-propertykeymedia)

@@ -12,43 +12,73 @@
   "products": [
     {
       "product": "API reference",
-      "pages": [
-        "api-reference/introduction",
+      "versions": [
         {
-          "group": "Endpoints",
-          "expanded": true,
+          "version": "v2",
+          "default": true,
           "pages": [
+            "api-reference/v2/introduction",
             {
-              "group": "Agents & Offices",
+              "group": "Guides",
               "expanded": true,
-              "openapi": "windermereapi(1).json",
               "pages": [
-                "GET /agents",
-                "GET /agents/{guid}",
-                "GET /offices",
-                "GET /offices/{moxi_works_office_id}",
-                "GET /teams",
-                "GET /teams/{moxi_works_team_id}"
+                "api-reference/v2/guides/querying-resources",
+                "api-reference/v2/guides/listings",
+                "api-reference/v2/guides/reso-web-api",
+                "api-reference/v2/guides/partner-ids"
               ]
             },
             {
-              "group": "Listings",
+              "group": "Endpoints",
               "expanded": true,
-              "openapi": "windermereapi(1).json",
-              "pages": [
-                "GET /listings",
-                "GET /listings/{moxi_works_listing_id}",
-                "GET /sold_listings",
-                "GET /sold_listings/{moxi_works_listing_id}"
-              ]
-            },
+              "openapi": {
+                "source": "api-reference/v2/openapi.json",
+                "directory": "api-reference/v2"
+              }
+            }
+          ]
+        },
+        {
+          "version": "v1",
+          "pages": [
+            "api-reference/introduction",
             {
-              "group": "Company",
+              "group": "Endpoints",
               "expanded": true,
-              "openapi": "windermereapi(1).json",
               "pages": [
-                "GET /companies",
-                "GET /companies/{moxi_works_company_id}"
+                {
+                  "group": "Agents & Offices",
+                  "expanded": true,
+                  "openapi": "windermereapi(1).json",
+                  "pages": [
+                    "GET /agents",
+                    "GET /agents/{guid}",
+                    "GET /offices",
+                    "GET /offices/{moxi_works_office_id}",
+                    "GET /teams",
+                    "GET /teams/{moxi_works_team_id}"
+                  ]
+                },
+                {
+                  "group": "Listings",
+                  "expanded": true,
+                  "openapi": "windermereapi(1).json",
+                  "pages": [
+                    "GET /listings",
+                    "GET /listings/{moxi_works_listing_id}",
+                    "GET /sold_listings",
+                    "GET /sold_listings/{moxi_works_listing_id}"
+                  ]
+                },
+                {
+                  "group": "Company",
+                  "expanded": true,
+                  "openapi": "windermereapi(1).json",
+                  "pages": [
+                    "GET /companies",
+                    "GET /companies/{moxi_works_company_id}"
+                  ]
+                }
               ]
             }
           ]
@@ -82,7 +112,7 @@
     ]
   },
   "api": {
-    "openapi": "/windermereapi(1).json"
+    "openapi": "windermereapi(1).json"
   },
   "fonts": {
     "family": "Montserrat",
