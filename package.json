@@ -1,0 +1,17 @@
+{
+  "name": "windermere-api-docs",
+  "private": true,
+  "description": "Local tooling for previewing the Windermere API docs. Not used by the hosted Mintlify build.",
+  "scripts": {
+    "dev": "mint dev",
+    "validate": "mint validate",
+    "broken-links": "mint broken-links",
+    "prepare-v2-spec": "python scripts/prepare-v2-spec.py"
+  },
+  "devDependencies": {
+    "mint": "4.3.102"
+  },
+  "overrides": {
+    "sharp": "^0.34.5"
+  }
+}

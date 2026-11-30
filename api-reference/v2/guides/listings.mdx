@@ -1,0 +1,143 @@
+---
+title: "Listings"
+description: "Pull active and sold Windermere listings and keep a copy in sync."
+---
+
+Active and sold listings live in one resource modeled on the [RESO Data Dictionary 2.0 Property record](https://dd.reso.org/DD2.0/Property/).
+A sold listing is a listing with `standardStatus` set to `Closed`, with `closePrice`, `closeDate`, and the buyer's agent filled in.
+Photos, open houses, and property features are included inline.
+
+Listing data syncs from MoxiWorks every 30 minutes. The `modificationTimestamp` field records when each listing last changed.
+
+All listing endpoints require the `listings.read` scope.
+
+<Tip>
+  If you're building an MLS-style integration that expects OData, use the [RESO Web API](/api-reference/v2/guides/reso-web-api) instead. Both serve the same data.
+</Tip>
+
+## Endpoints
+
+```http
+GET https://api.windermere.com/v2/api/listings?city=Seattle&minListPrice=500000&sort=-listPrice&limit=50
+GET https://api.windermere.com/v2/api/listings/sold?closedSince=2026-01-01&listOfficeId={officeId}
+GET https://api.windermere.com/v2/api/listings/{key}
+GET https://api.windermere.com/v2/api/listings/{key}/media
+```
+
+`{key}` accepts either the listing's Windermere `id` or its RESO `listingKey`, which is the MoxiWorks listing ID.
+
+## Make your first call
+
+<Steps>
+  <Step title="Get an access token">
+    Request a token with your client credentials. See [Authentication](/api-reference/v2/introduction#authentication).
+
+    ```http
+    POST https://api.windermere.com/v2/api/token
+    Content-Type: application/x-www-form-urlencoded
+
+    grant_type=client_credentials&client_id={clientId}&client_secret={secret}&scope=api://wre-atlas-api/.default
+    ```
+  </Step>
+  <Step title="Request the first page">
+    This request returns active listings in Seattle, 100 per page:
+
+    ```http
+    GET https://api.windermere.com/v2/api/listings?city=Seattle&limit=100
+    Authorization: Bearer {access_token}
+    ```
+  </Step>
+  <Step title="Follow the cursor">
+    Repeat the request with `cursor` set to the `nextCursor` from the previous response. Stop when `nextCursor` is `null`.
+
+    ```http
+    GET https://api.windermere.com/v2/api/listings?city=Seattle&limit=100&cursor={nextCursor}
+    ```
+  </Step>
+</Steps>
+
+### Example response
+
+This response is trimmed to show the most-used fields.
+
+```jsonc
+{
+  "data": [
+    {
+      "id": "3f1c…",                        // Windermere ID
+      "listingKey": "5ce0e9a5-…",           // RESO ListingKey (MoxiWorks listing ID)
+      "listingId": "24000000",              // MLS number
+      "standardStatus": "Active",           // Active | Active Under Contract | Pending | Coming Soon | Closed | …
+      "mlsStatus": "Active",                // status label from the MLS
+      "propertyType": "Residential", "propertySubType": "Condominium",
+      "listPrice": 460000, "closePrice": null, "closeDate": null,
+      "bedroomsTotal": 3, "bathroomsTotalInteger": 2, "livingArea": 1816, "yearBuilt": 1972,
+      "unparsedAddress": "123 Example St", "city": "Portland", "stateOrProvince": "OR", "postalCode": "97217",
+      "latitude": 45.6, "longitude": -122.67,
+      "listAgentId": "48b6…", "listAgentKey": "984d…", "listAgentFullName": "Alex Example",
+      "listOfficeId": "9a1e…", "listOfficeName": "Portland Office",
+      "modificationTimestamp": "2026-04-03T07:48:55.131Z",
+      "photosCount": 48,
+      "media": [ { "mediaKey": "5ce0e9a5-…:0", "order": 0, "isPrimary": true,
+                   "mediaUrl": "https://…/1_2_full.jpg", "variants": { "thumb": "…", "small": "…" } } ],
+      "openHouses": [],
+      "propertyFeatures": [ { "name": "Air Conditioning Description", "values": ["Central Air"] } ]
+    }
+  ],
+  "nextCursor": "eyJ1Ijo…",   // null on the last page
+  "totalCount": null          // add ?withTotal=true for a count
+}
+```
+
+## Keep listings in sync
+
+Most integrations do one full pull, then poll for changes.
+
+1. Store the newest `modificationTimestamp` you've received.
+2. Request listings with `updatedSince` set to that timestamp.
+3. Follow `nextCursor` to the last page, then store the newest `modificationTimestamp` again.
+
+The cursor is ordered by `modificationTimestamp`, so you won't miss changes between pages. Polling every 30 minutes matches how often listing data syncs.
+
+```http
+GET https://api.windermere.com/v2/api/listings?updatedSince=2026-09-04T15:00:00Z&standardStatus=Active,Active%20Under%20Contract,Pending,Coming%20Soon,Closed&limit=200
+```
+
+<Note>
+  `GET /listings` excludes sold listings by default. Include `Closed` in `standardStatus`, as in the example above, or poll `/listings/sold` with `closedSince`, so you also see listings that sell.
+</Note>
+
+Other common requests:
+
+```http
+# Sold listings for a reporting window
+GET https://api.windermere.com/v2/api/listings/sold?closedSince=2026-08-01&closedBefore=2026-09-01&listOfficeId={officeId}&sort=-closeDate
+
+# One listing, trimmed to the fields you need
+GET https://api.windermere.com/v2/api/listings/{listingKey}?fields=listingKey,standardStatus,listPrice,media
+```
+
+## How listing data works
+
+| Topic | Detail |
+| --- | --- |
+| Field names | Fields use camelCase forms of the RESO names, such as `listPrice`, `standardStatus`, `bedroomsTotal`, and `closeDate`. You don't need to re-map fields between this API and the RESO Web API. |
+| Default status filter | `GET /listings` returns on-market listings: `Active`, `Active Under Contract`, `Coming Soon`, and `Pending`. For off-market listings, pass `standardStatus=Hold,Withdrawn,Expired,Canceled`. For sold listings, use `/listings/sold` with `closedSince` and `closedBefore`. |
+| Caching | Single-listing reads return an `ETag`. See [Caching with ETags](/api-reference/v2/guides/querying-resources#caching-with-etags). |
+| Pagination, fields, and sorting | Listings support the same parameters as other resources. See [Query resources](/api-reference/v2/guides/querying-resources). |
+
+## Troubleshooting
+
+| If you see | It means |
+| --- | --- |
+| `401` | Your token is missing or expired. Tokens last about an hour, so request a new one. |
+| `403` | Your token lacks the `listings.read` scope. Email api@windermere.com to add it, then request a new token. |
+| `400` | The request has an invalid value. Common causes are an unsupported `sort` field (the response lists the allowed ones), a bad cursor, or an `updatedSince` without a time zone. Use RFC 3339 format, for example `2026-09-04T15:00:00Z`. |
+| `404` `LISTING_NOT_FOUND` | The key isn't a Windermere ID or a known `listingKey`. Sold listings older than 24 months aren't available. |
+| Empty `data` | Usually the default status filter. `GET /listings` hides `Closed` listings. Add `standardStatus=Closed` or use `/listings/sold`. |
+
+## Related endpoints
+
+- [List listings](/api-reference/v2/listings/list-listings-reso-property-records)
+- [List sold listings](/api-reference/v2/listings/list-sold-closed-listings)
+- [Get a listing](/api-reference/v2/listings/get-listing-by-atlas-id-or-reso-listingkey)

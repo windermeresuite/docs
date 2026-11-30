@@ -26,19 +26,34 @@ See the [AI tools guides](/ai-tools) for tool-specific setup.
 
 ## Development
 
-Install the [Mintlify CLI](https://www.npmjs.com/package/mint) to preview your documentation changes locally. To install, use the following command:
+This repo pins the [Mintlify CLI](https://www.npmjs.com/package/mint) in `package.json`. From the repo root, install it once:
 
 ```
-npm i -g mint
+npm install
 ```
 
-Run the following command at the root of your documentation, where your `docs.json` is located:
+Then start the local preview:
 
 ```
-mint dev
+npm run dev
 ```
 
 View your local preview at `http://localhost:3000`.
+
+Before you push, check your changes:
+
+```
+npm run validate
+npm run broken-links
+```
+
+> **Note:** Use `npm install` instead of `npm i -g mint`. The repo's `package.json` forces a newer version of the `sharp` image library, which Windows on ARM machines need. A global install skips that override and fails with `Could not load the "sharp" module`.
+
+### Updating the V2 API spec
+
+1. Replace `api-reference/v2/openapi.json` with the new export.
+2. Run `npm run prepare-v2-spec`. This sets the production server URL and deletes staff-only endpoints from the file, so they never reach this public repo. To change which endpoints are removed, edit the list in `scripts/prepare-v2-spec.py`.
+3. Run `npm run validate` and preview the result with `npm run dev`.
 
 ## Publishing changes
 
@@ -50,6 +65,7 @@ Install our GitHub app from your [dashboard](https://dashboard.mintlify.com/sett
 
 - If your dev environment isn't running: Run `mint update` to ensure you have the most recent version of the CLI.
 - If a page loads as a 404: Make sure you are running in a folder with a valid `docs.json`.
+- If the preview doesn't reflect changes to an OpenAPI spec: Stop the preview and run it on a different port, for example `npm run dev -- --port 3001`. Each port keeps its own build cache.
 
 ### Resources
 - [Mintlify documentation](https://mintlify.com/docs)
