@@ -14,32 +14,8 @@
       "product": "API reference",
       "versions": [
         {
-          "version": "v2",
-          "default": true,
-          "pages": [
-            "api-reference/v2/introduction",
-            {
-              "group": "Guides",
-              "expanded": true,
-              "pages": [
-                "api-reference/v2/guides/querying-resources",
-                "api-reference/v2/guides/listings",
-                "api-reference/v2/guides/reso-web-api",
-                "api-reference/v2/guides/partner-ids"
-              ]
-            },
-            {
-              "group": "Endpoints",
-              "expanded": true,
-              "openapi": {
-                "source": "api-reference/v2/openapi.json",
-                "directory": "api-reference/v2"
-              }
-            }
-          ]
-        },
-        {
           "version": "v1",
+          "default": true,
           "pages": [
             "api-reference/introduction",
             {
@@ -80,6 +56,30 @@
                   ]
                 }
               ]
+            }
+          ]
+        },
+        {
+          "version": "v2",
+          "pages": [
+            "api-reference/v2/introduction",
+            {
+              "group": "Guides",
+              "expanded": true,
+              "pages": [
+                "api-reference/v2/guides/querying-resources",
+                "api-reference/v2/guides/listings",
+                "api-reference/v2/guides/reso-web-api",
+                "api-reference/v2/guides/partner-ids"
+              ]
+            },
+            {
+              "group": "Endpoints",
+              "expanded": true,
+              "openapi": {
+                "source": "api-reference/v2/openapi.json",
+                "directory": "api-reference/v2"
+              }
             }
           ]
         }
